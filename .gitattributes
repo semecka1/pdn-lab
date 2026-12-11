@@ -5,3 +5,4 @@ data/context-v3/cases.jsonl -text whitespace=cr-at-eol
 *.zip binary
 *.gz binary
 *.safetensors binary
+course-test.jsonl -text whitespace=cr-at-eol

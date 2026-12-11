@@ -1,0 +1,38 @@
+{
+  "seed": 73091,
+  "base_sha256": "002f8eafafb6c6033515cf31c1bd59a300c381a68e25eeb11dd82a5fd863a8f9",
+  "test_sha256": "ac164f4554ab045a35f273b8527578b8438549a87f75b0832d5e5f62d157efc1",
+  "documents_factrueval": 52,
+  "texts": 280,
+  "texts_per_attribute": {
+    "SURNAME": 193,
+    "NAME": 168,
+    "INN": 87,
+    "PASSPORT": 89,
+    "CARD": 89,
+    "OGRNIP": 89,
+    "IP": 91,
+    "EMAIL": 90,
+    "BIRTH_CERT": 89,
+    "KLADR": 87
+  },
+  "entities_per_attribute": {
+    "SURNAME": 265,
+    "NAME": 206,
+    "INN": 87,
+    "PASSPORT": 89,
+    "CARD": 89,
+    "OGRNIP": 89,
+    "IP": 91,
+    "EMAIL": 90,
+    "BIRTH_CERT": 89,
+    "KLADR": 87
+  },
+  "sources": {
+    "course_negative": 20,
+    "factrueval": 84,
+    "course_forms": 144,
+    "course_context": 32
+  },
+  "negative_texts": 51
+}
