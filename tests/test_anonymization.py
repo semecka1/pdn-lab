@@ -73,7 +73,7 @@ def test_all_structured_constraints_over_multiple_runs():
                 assert valid_card(new) and numbers[:6] == card[:6] and numbers[-4:] == card[-4:]
                 assert new[4::5] == formatted[4::5]
             if label == "INN":
-                assert valid_inn(new) and new.startswith(inn[:4])
+                assert valid_inn(new) and new.startswith(inn[:4]) and new.endswith(inn[-2:])
             if label == "SNILS":
                 assert valid_snils(new)
             if label == "OGRNIP":
@@ -126,3 +126,9 @@ def test_competing_fields_are_resolved_for_the_selected_profile():
     wrong = ogr[:-1] + str((int(ogr[-1]) + 1) % 10)
     assert not Detector(rules_only=True, profile="course").detect(f"Подключение к 999.2.2.2, ОГРНИП: {wrong}.")
     assert all(e[0] not in {"PASSPORT", "IP", "OGRNIP"} for e in Detector(rules_only=True).detect(text))
+
+def test_short_inn_keeps_check_digit():
+    original = make_inn("774312345")
+    result = anon(original, ["INN", 0, 10], seed=43)
+    assert valid_inn(result) and result != original
+    assert result[:4] == original[:4] and result[-1] == original[-1]
