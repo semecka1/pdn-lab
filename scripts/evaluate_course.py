@@ -15,7 +15,7 @@ from pdn_lab.model import NameModel, configure_runtime, default_model_directory
 from pdn_lab.schema import COURSE_ATTRIBUTES, PROJECT_ROOT, entities_of, read_jsonl, write_json
 
 
-def semantic_scores(references, candidates, sources, device, batch_size):
+def semantic_scores(references, candidates, sources, device, batch_size, encoder_dir=None):
     from bert_score import BERTScorer
     from huggingface_hub import snapshot_download
     from transformers import AutoConfig, AutoTokenizer
@@ -23,12 +23,15 @@ def semantic_scores(references, candidates, sources, device, batch_size):
     configure_runtime()
     required = ["config.json", "pytorch_model.bin", "vocab.txt", "tokenizer_config.json", "special_tokens_map.json"]
     options = dict(repo_id=BASE_MODEL, revision=MODEL_REVISION, allow_patterns=required)
-    try:
-        directory = Path(snapshot_download(**options, local_files_only=True))
-        if not all((directory / name).is_file() for name in required):
-            raise FileNotFoundError
-    except (FileNotFoundError, OSError):
-        directory = Path(snapshot_download(**options))
+    if encoder_dir is not None:
+        directory = Path(encoder_dir)
+    else:
+        try:
+            directory = Path(snapshot_download(**options, local_files_only=True))
+            if not all((directory / name).is_file() for name in required):
+                raise FileNotFoundError
+        except (FileNotFoundError, OSError):
+            directory = Path(snapshot_download(**options))
     tokenizer = AutoTokenizer.from_pretrained(directory, use_fast=False)
     max_positions = AutoConfig.from_pretrained(directory).max_position_embeddings
     unique = set(references).union(*candidates.values())
@@ -52,7 +55,7 @@ def semantic_scores(references, candidates, sources, device, batch_size):
         result[group] = {"texts": int(selection.sum()), **scores, "delta_f1": float(delta.mean()),
                          "wins": int((delta > 1e-6).sum()), "ties": int((np.abs(delta) <= 1e-6).sum()),
                          "losses": int((delta < -1e-6).sum())}
-    return {"encoder": BASE_MODEL, "revision": MODEL_REVISION, "layer": 9, "idf": False,
+    return {"encoder": directory.name if encoder_dir else BASE_MODEL, "revision": None if encoder_dir else MODEL_REVISION, "encoder_weights_sha256": sha256(directory / "model.safetensors") if (directory / "model.safetensors").exists() else sha256(directory / "pytorch_model.bin"), "layer": 9, "idf": False,
             "rescale_with_baseline": False, "fast_tokenizer": False, "bert_score": version("bert-score"),
             "transformers": version("transformers"), "max_tokens_including_special": max_observed,
             "max_positions": max_positions, "scores": result}
@@ -99,7 +102,7 @@ def evaluate(args):
     report = {"test": manifest, "model_sha256": sha256(args.model_dir / "model.safetensors"),
               "seed": args.seed, "device": device, "recognition": ner, "by_source": breakdown,
               "span_coverage": dict(coverage)}
-    report["semantic"] = semantic_scores(texts, candidates, sources, device, args.batch_size)
+    report["semantic"] = semantic_scores(texts, candidates, sources, device, args.batch_size, args.encoder_dir)
     report["acceptance"] = {
         "dataset": len(records) >= 100 and min(ner["dataset"]["entities_per_attribute"].values()) >= 50,
         "weighted_bio_f1": ner["token_weighted_f1_without_o"] >= .85,
@@ -117,7 +120,9 @@ if __name__ == "__main__":
     p.add_argument("--test", type=Path, default=PROJECT_ROOT / "data/course-v2/heldout.jsonl")
     p.add_argument("--model-dir", type=Path, default=default_model_directory())
     p.add_argument("--output", type=Path, default=PROJECT_ROOT / "reports/course-v2.json")
+    p.add_argument("--encoder-dir", type=Path, help="Local checkpoint for BERTScore")
     p.add_argument("--seed", type=int, default=8063)
     p.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     p.add_argument("--batch-size", type=int, default=8)
     raise SystemExit(0 if evaluate(p.parse_args()) else 2)
+
