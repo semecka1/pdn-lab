@@ -84,12 +84,19 @@ def generate(label, key, original, blocked, rng):
 
     if label == "KLADR":
         return _catalog_choice(key, blocked, rng)
+    if label == "INN":
+        width = 5 if len(key) == 10 else 6
+        suffix = key[4 + width:]
+        count = 10 ** width
+        start = rng.randrange(count)
+        for offset in range(count):
+            body = key[:4] + f"{(start + offset) % count:0{width}d}"
+            candidate = make_inn(body)
+            if candidate.endswith(suffix) and candidate not in blocked and valid_inn(candidate):
+                return candidate
+        raise ValueError("Исчерпаны допустимые замены ИНН")
     for _ in range(512):
-        if label == "INN":
-            candidate = make_inn(key[:4] + number(5 if len(key) == 10 else 6))
-            if not valid_inn(candidate):
-                continue
-        elif label == "CARD":
+        if label == "CARD":
             middle = number(len(key) - 11)
             # The original last digit must stay. Solve for a middle digit.
             prefix, suffix = key[:6] + middle, key[-4:]
@@ -129,3 +136,4 @@ def generate(label, key, original, blocked, rng):
         if candidate and candidate not in blocked:
             return candidate
     raise ValueError(f"Не удалось подобрать отличающееся допустимое значение {label}")
+
